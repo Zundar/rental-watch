@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+.env*
+!.env.example
+*.sqlite*
+*.db*
+*.diag
+*.log
+data/
+state/
+logs/
+profile.json

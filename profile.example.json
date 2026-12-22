@@ -1,0 +1,13 @@
+{
+  "mode": "temporary",
+  "paused": true,
+  "sources": ["airbnb"],
+  "required_sources": ["airbnb"],
+  "timezone": "America/Montevideo",
+  "schedule": ["09:00", "17:00"],
+  "guests": 1,
+  "months_ahead": 2,
+  "property_type": "any",
+  "room_type": null,
+  "budget_usd": "1200"
+}

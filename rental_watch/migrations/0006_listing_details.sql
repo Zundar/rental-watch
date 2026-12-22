@@ -1,0 +1,4 @@
+BEGIN IMMEDIATE;
+ALTER TABLE listings ADD COLUMN details_json TEXT NOT NULL DEFAULT '{}';
+PRAGMA user_version=6;
+COMMIT;

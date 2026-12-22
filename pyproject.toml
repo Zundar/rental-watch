@@ -1,0 +1,23 @@
+[project]
+name = "rental-watch"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Scheduled rental searches, SQLite price history and Telegram digests for Montevideo"
+dependencies = [
+  "httpx>=0.28.1,<0.29",
+  "curl-cffi==0.16.3",
+  "pyairbnb @ git+https://github.com/johnbalvin/pyairbnb.git@1ee4151d7fcc2fc02dca1985753b67b0d45b2877",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<9", "ruff>=0.11,<1"]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.11"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

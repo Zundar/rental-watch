@@ -1,0 +1,4 @@
+BEGIN IMMEDIATE;
+ALTER TABLE listings ADD COLUMN title TEXT;
+PRAGMA user_version=4;
+COMMIT;
