@@ -156,7 +156,8 @@ def write_snapshot(path, data):
     temporary.replace(path)
 
 
-def run(*, state, db, target, once=False, heartbeat=None, host=None, profile=None):
+def run(*, state, db, target, once=False, heartbeat=None, host=None, profile=None, diagnostics=None):
+    telemetry.PRIVATE_DIAGNOSTIC_DIR = (diagnostics or state / "diagnostics").absolute()
     os.umask(0o077)
     state.mkdir(parents=True, exist_ok=True)
     lock = (state / "worker.lock").open("a")
@@ -234,7 +235,6 @@ def main():
     if os.getenv("RENTAL_WATCH_DELIVERY_ENABLED") == "true" and (
             not all(target.values()) or not os.getenv("RENTAL_WATCH_TELEGRAM_BOT_TOKEN")):
         parser.error("Telegram delivery requires a token, chat ID and thread ID")
-    telemetry.PRIVATE_DIAGNOSTIC_DIR = args.state / "diagnostics"
     run(state=args.state, db=args.state / DEFAULT_DB_PATH.name, target=target, once=args.once, profile=args.profile)
 
 

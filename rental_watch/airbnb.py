@@ -19,6 +19,7 @@ import tempfile
 import time
 from urllib.parse import urlencode, urlparse
 
+from .telemetry import provider_env
 from .core import _normalized_listing, airbnb_location_label, airbnb_shared_search_title, qualify_monthly_total
 
 UPSTREAM_SHA = "1ee4151d7fcc2fc02dca1985753b67b0d45b2877"
@@ -787,7 +788,7 @@ def collect(config, checkpoint):
 
 def run_search_child(args, config, *, deadline, cwd):
     with subprocess.Popen(args, stdin=subprocess.PIPE, text=True, stdout=subprocess.DEVNULL,
-                          stderr=subprocess.DEVNULL, cwd=cwd) as process:
+                          stderr=subprocess.DEVNULL, env=provider_env(), cwd=cwd) as process:
         try:
             process.communicate(json.dumps(config | {"_search_deadline": deadline}),
                                 timeout=max(0, deadline - time.monotonic()))
@@ -823,7 +824,7 @@ def fetch(config):
                 process = run_search_child(args, config, deadline=process_started + MAX_SECONDS, cwd=cwd)
             else:
                 process = subprocess.run(args, input=json.dumps(config), text=True, stdout=subprocess.DEVNULL,
-                                         stderr=subprocess.DEVNULL, timeout=MAX_SECONDS, cwd=cwd)
+                                         stderr=subprocess.DEVNULL, timeout=MAX_SECONDS, env=provider_env(), cwd=cwd)
             if getattr(process, "returncode", 0):
                 batch["stop_reason"] = "provider_process_failed"
                 from .telemetry import failure_fields
@@ -1282,6 +1283,8 @@ def collect_details(config, checkpoint):
 
 
 def fetch_details(config):
+    if "_details_counter_db" in config:
+        config = config | {"_details_counter_db": str(Path(config["_details_counter_db"]).absolute())}
     result = {"items": [], "completed_ids": [], "price_diagnostics": [], "api_requests": 0, "stop_reason": "details_process_failed"}
     items = {}
     deadline_stopped = None
@@ -1293,7 +1296,7 @@ def fetch_details(config):
             process = subprocess.run([sys.executable, "-m", "rental_watch.airbnb", "details", str(checkpoint)],
                            input=json.dumps(config), text=True, stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL, timeout=DETAIL_SECONDS,
-                           cwd=Path(__file__).resolve().parents[1])
+                           env=provider_env(), cwd=Path(__file__).resolve().parents[1])
             if getattr(process, "returncode", 0):
                 from .telemetry import failure_fields
                 result["failure"] = failure_fields(dict(stage="details_process", exit_code=process.returncode))

@@ -775,7 +775,18 @@ def tick(store: RentalStore, *, now: datetime, batches: Callable = disabled_batc
     for staged in staged_groups:
         name, version, prefix = staged["profile_id"], staged["profile_version"], staged["group_key"]
         active, current = store.active_profile(name)
-        if active != version or current.get("paused"):
+        if active != version:
+            # These unfinished members are excluded from claim_delivery.
+            with store.transaction() as conn:
+                conn.execute(
+                    "UPDATE delivery_outbox SET state='cancelled',last_error='stale_profile_version',updated_at_utc=? "
+                    "WHERE profile_id=? AND profile_version=? AND state='pending' "
+                    "AND json_extract(payload_json,'$.digest_group_key')=? "
+                    "AND coalesce(json_extract(payload_json,'$.digest_group'),0)=0",
+                    (stamp, name, version, prefix),
+                )
+            continue
+        if current.get("paused"):
             continue
         config = store.profile(name, version)
         if prefix.startswith("scheduled:"):

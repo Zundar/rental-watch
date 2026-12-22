@@ -8,15 +8,14 @@ Use Linux, Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync --frozen
-cp profile.example.json profile.json
-uv run --frozen python -m rental_watch.runner --profile profile.json --once
+RENTAL_WATCH_DELIVERY_ENABLED=false uv run --frozen python -m rental_watch.runner --profile profile.example.json --state "$(mktemp -d)" --once
 ```
 
-The first tick creates a local database, acquires a worker lock and writes health.json under ~/.local/state/rental-watch. Supply --state DIR to use a different private directory. Keep a separate directory per worker. The state can include travel dates, price preferences, listing history, delivery records and diagnostic files.
+This tick uses a new temporary directory. A normal start creates a local database, acquires a worker lock and writes health.json under ~/.local/state/rental-watch. Supply --state DIR to use a different private directory. Keep a separate directory per worker. The state can include travel dates, price preferences, listing history, delivery records and diagnostic files.
 
 ## Schedule a search
 
-Edit profile.json, set paused to false and choose your budget, number of guests and schedule. Times are local to America/Montevideo. The rolling example checks consecutive month-long stays from the first of next month. Set rolling_start_date to an ISO date to change the anchor. For fixed dates remove months_ahead and use checkin and checkout instead.
+Copy profile.example.json to profile.json only if you have no existing profile. Edit profile.json, set paused to false and choose your budget, number of guests and schedule. Times are local to America/Montevideo. The rolling example checks consecutive month-long stays from the first of next month. Set rolling_start_date to an ISO date to change the anchor. For fixed dates remove months_ahead and use checkin and checkout instead.
 
 ```sh
 uv run --frozen python -m rental_watch.runner --profile profile.json

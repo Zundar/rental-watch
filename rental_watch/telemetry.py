@@ -1,6 +1,7 @@
 """Bounded OTLP signals to the existing loopback Collector; no domain payloads."""
 from __future__ import annotations
 
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -9,10 +10,16 @@ _counters = {}
 
 # Private originals never enter event attributes, checkpoints or shared exporters.
 
-PRIVATE_DIAGNOSTIC_DIR = Path.home() / ".local/state/rental-watch/diagnostics"
+PRIVATE_DIAGNOSTIC_DIR = Path(os.environ.get("RENTAL_WATCH_DIAGNOSTICS", Path.home() / ".local/state/rental-watch/diagnostics"))
 PRIVATE_RETENTION_SECONDS = 72 * 3600
 PRIVATE_MAX_BYTES = 32 * 1024 * 1024
 PRIVATE_MAX_RECORDS = 128
+
+
+def provider_env():
+    env = {k: v for k, v in os.environ.items() if not k.endswith(("_TOKEN", "_API_KEY"))}
+    env["RENTAL_WATCH_DIAGNOSTICS"] = str(PRIVATE_DIAGNOSTIC_DIR.absolute())
+    return env
 
 
 def _diagnostic_name(name):
@@ -239,7 +246,7 @@ def exception_fields(exc, *, stage):
                 fields["curl_code"] = int(code)
         root = Path(__file__).resolve().parent
         locations = {str(root / "airbnb.py"): "airbnb", str(root / "worker.py"): "worker", str(root / "core.py"): "core",
-                     str(root.parent / "scripts/run_worker.py"): "run_worker"}
+                     str(root / "runner.py"): "run_worker"}
         cursor = exc.__traceback__
         for _ in range(32):
             if cursor is None:
