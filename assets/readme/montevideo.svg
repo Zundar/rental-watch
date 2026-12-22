@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" font-family="Arial, Helvetica, sans-serif">
+  <title>Rental Watch · Montevideo</title>
+  <desc>An illustrated Montevideo waterfront beside a sample monthly price drop from 980 to 920 US dollars for the same stay.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1200" height="380" rx="24"/></clipPath>
+    <pattern id="windows" width="22" height="28" patternUnits="userSpaceOnUse">
+      <rect width="10" height="16" rx="2" fill="#102f40"/>
+    </pattern>
+    <pattern id="balconies" width="96" height="28" patternUnits="userSpaceOnUse">
+      <path d="M0 3h96v12H0z" fill="#102f40"/>
+      <path d="M0 20h96" stroke="#fff3da" stroke-width="4"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="380" fill="#102f40"/>
+    <circle cx="942" cy="204" r="168" fill="#ff936d"/>
+    <path fill="#235367" d="M558 328v-45h62v-61h74v-47h68v42h55v-84h43v95h122v-67h63v-34h68v51h50v-75h64v238z"/>
+    <path d="M682 104q16-6 28 8 12-14 28-8m-4-34q11-5 21 6 10-11 21-6m322 2q15-6 26 8 12-14 28-8" stroke="#fff3da" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <!-- Stepped tower and waterfront apartments -->
+    <path d="M941 34v50" stroke="#fff3da" stroke-width="5"/>
+    <path fill="#fff3da" d="M842 312v-96h32v-26h17v-33h10v-47h12V87q0-23 28-23t28 23v23h12v47h10v33h17v26h28v96z"/>
+    <path d="M918 89h46v17h-46zm-11 30h68v31h-68zm-9 46h86v24h-86zm-15 34h116v17H883zm-31 28h173v73H852z" fill="url(#windows)"/>
+    <path d="M900 111h82m-92 47h102m-121 60h140" stroke="#102f40" stroke-width="5"/>
+    <path fill="#80e5c2" d="M728 307V182h30v-16h52v16h39v125zm309 0V199h84v108z"/>
+    <path fill="url(#balconies)" d="M743 192h106v106H743zm294 17h72v89h-72z"/>
+    <path fill="#ff936d" d="M629 305v-60h29v-13h36v13h41v60zm486 0V160h90v145z"/>
+    <path fill="url(#windows)" d="M640 251h87v49h-87zm486-83h80v132h-80z"/>
+    <path fill="#102f40" d="M530 320l82-23h600v85H530z"/>
+    <path fill="#235367" d="M0 348q276-39 546-12t654-17v64H0z"/>
+    <path d="M644 312h555m-442 20h66m23 0h149m-87 14h128m-208 14h112" fill="none" stroke="#80e5c2" stroke-width="5" stroke-linecap="round"/>
+    <g transform="translate(60 0)">
+      <text y="76" fill="#80e5c2" font-size="26" font-weight="700" letter-spacing="5">MONTEVIDEO • UY</text>
+      <text x="-4" y="175" fill="#fff3da" font-size="88" font-weight="700" letter-spacing="-4">Rental Watch</text>
+      <text y="232" fill="#fff3da" font-size="23" letter-spacing="2">SAMPLE STAY  /  USD PER MONTH</text>
+      <text y="292" fill="#fff3da" font-size="50" font-weight="700">$980</text>
+      <path d="M149 260l45 25m-21 4 21-4-5-21" stroke="#80e5c2" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="220" y="292" fill="#80e5c2" font-size="50" font-weight="700">$920</text>
+    </g>
+  </g>
+</svg>

@@ -1,46 +1,69 @@
+<img src="assets/readme/montevideo.svg" width="100%" alt="Rental Watch in Montevideo. Example monthly price drop from $980 to $920 for the same stay.">
+
 # Rental Watch
 
-Monitor Airbnb stays in Montevideo, Uruguay. Rental Watch compares search results, stores price history in SQLite and can send digests to a Telegram forum topic. Messages are in Russian. The example starts paused with notifications disabled.
+Track **Airbnb monthly prices in Montevideo** for the dates you care about. Rental Watch keeps a local SQLite history and can send new matches and price drops to a Telegram forum topic. Messages are in Russian.
 
-## Try it offline after installing dependencies
+For example, if the same stay drops from **$980 to $920 per month**, you can see the $60 change without repeating the search by hand. Check the final price and fees on Airbnb before booking.
 
-Use Linux, Python 3.12 and [uv](https://docs.astral.sh/uv/).
+## Try a paused run
+
+Use Linux, Python 3.12 and [uv](https://docs.astral.sh/uv/). From the repository root, install the dependencies and run one cycle in a fresh directory.
 
 ```sh
 uv sync --frozen
-RENTAL_WATCH_DELIVERY_ENABLED=false uv run --frozen python -m rental_watch.runner --profile profile.example.json --state "$(mktemp -d)" --once
+demo=$(mktemp -d)
+RENTAL_WATCH_DELIVERY_ENABLED=false uv run --frozen \
+  python -m rental_watch.runner --once \
+  --profile profile.example.json --state "$demo"
 ```
 
-This tick uses a new temporary directory. A normal start creates a local database, acquires a worker lock and writes health.json under ~/.local/state/rental-watch. Supply --state DIR to use a different private directory. Keep a separate directory per worker. The state can include travel dates, price preferences, listing history, delivery records and diagnostic files.
+The [example profile](profile.example.json) starts paused. This creates a database and writes `health.json` without contacting Airbnb or Telegram. Expect this output.
+
+```json
+{"event": "rental.tick", "level": "ok", "profiles": {"temporary": "paused"}}
+```
 
 ## Schedule a search
 
-Copy profile.example.json to profile.json only if you have no existing profile. Edit profile.json, set paused to false and choose your budget, number of guests and schedule. Times are local to America/Montevideo. The rolling example checks consecutive month-long stays from the first of next month. Set rolling_start_date to an ISO date to change the anchor. For fixed dates remove months_ahead and use checkin and checkout instead.
+Copy `profile.example.json` to `profile.json` if you don't already have one. Set `paused` to `false`, then adjust the example settings.
+
+- **Schedule** · At 09:00 in Montevideo, the worker compares unrestricted, private room and entire home searches. At 17:00, it runs only the unrestricted search.
+- **Dates** · `months_ahead` is set to 2 for two consecutive monthly stays starting on the first of next month.
+- **Budget** · The example uses one guest and a monthly limit of US$1,200. Set `guests` and `budget_usd` to your own values.
+
+For a different start day, set `rolling_start_date` to a date in `YYYY-MM-DD` format. For one fixed stay, remove `months_ahead` and `rolling_start_date`, then set `checkin` and `checkout`.
 
 ```sh
-uv run --frozen python -m rental_watch.runner --profile profile.json
+uv run --frozen python -m rental_watch.runner \
+  --profile profile.json
 ```
 
-Leave the process running. Each tick checks for due jobs. The first daily slot of the example compares unrestricted, private room and entire home results. Later slots use the unrestricted search. A completed search means the available pages were processed. Results can vary between requests and may omit listings. Review the final price and terms on the provider site.
+Leave the worker running. It checks for scheduled jobs every 30 seconds. Restart it after editing the profile. Changing the profile creates a new version and resets the comparison baseline.
 
-The worker reads the profile at startup. A changed profile creates a new version and resets the comparison cursor. Back up the database before an upgrade. Old observations and completed jobs are pruned on a 30-day schedule.
+## Send alerts to Telegram
 
-## Optional Telegram delivery
-
-Create a private .env file from .env.example, set permissions to 0600 and provide your own bot token, numeric chat ID and topic thread ID. Enable delivery explicitly. Keep the file out of Git.
+Create a private `.env` from [the template](.env.example) with permissions `0600`. Fill in your bot token, numeric chat ID and topic thread ID. Set `RENTAL_WATCH_DELIVERY_ENABLED=true`, then restart the worker with the file loaded.
 
 ```sh
-uv run --frozen --env-file .env python -m rental_watch.runner --profile profile.json
+uv run --frozen --env-file .env python -m rental_watch.runner \
+  --profile profile.json
 ```
 
-The standalone worker sends notifications. Interactive commands require a separate host integration. Delivery uses a durable outbox and keeps uncertain sends for reconciliation.
+The worker records delivery attempts in SQLite and keeps uncertain sends for reconciliation. Interactive commands require a separate host integration.
+
+## Data and limits
+
+- **Storage.** Each worker needs its own private directory. The default is `~/.local/state/rental-watch`. Override it with `--state DIR`. Keep profiles, credentials, history and diagnostic files out of Git.
+- **Retention.** Back up SQLite before upgrades. The worker prunes old observations and completed jobs daily using a 30-day cutoff.
+- **Coverage.** A completed search can still miss listings. Results depend on Airbnb and the pinned [pyairbnb](https://github.com/johnbalvin/pyairbnb) revision. Check provider permissions before enabling collection.
 
 ## Development
+
+Run the tests with synthetic data, check the code and build a wheel.
 
 ```sh
 uv run --frozen python -m pytest -q
 uv run --frozen ruff check .
 uv build --wheel
 ```
-
-Tests use synthetic data. The Airbnb adapter depends on a pinned revision of [pyairbnb](https://github.com/johnbalvin/pyairbnb). This is an independent project. Check provider permissions before enabling collection. Search behavior and availability depend on upstream changes.
