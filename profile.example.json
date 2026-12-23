@@ -1,6 +1,7 @@
 {
   "mode": "temporary",
   "paused": true,
+  "show_airbnb_comparison": false,
   "sources": ["airbnb"],
   "required_sources": ["airbnb"],
   "timezone": "America/Montevideo",

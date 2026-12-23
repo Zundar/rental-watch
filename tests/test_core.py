@@ -605,3 +605,29 @@ def test_core_rejects_unpermitted_anchored_stays(tmp_path, changed):
                    expected_sources=['synthetic-airbnb'], source_batches=[], stay=stay, now='2026-10-23T12:00:00Z')
     with store.connect() as conn:
         assert conn.execute('SELECT COUNT(*) FROM runs').fetchone()[0] == before
+
+
+def test_comparison_counts_only_prior_c_for_same_stay():
+    from datetime import UTC, datetime
+    from rental_watch.worker import unseen_in_c
+
+    db = sqlite3.connect(":memory:")
+    db.executescript("""
+        CREATE TABLE jobs(job_id, kind, state, created_at_utc, payload_json);
+        CREATE TABLE listing_observations(run_id, source, listing_id, checkin, checkout, guests);
+    """)
+    stay = dict(checkin="2027-02-07", checkout="2027-03-07", guests=2)
+    for i, (day, mode) in enumerate([(1, "c"), (2, "compare"), (3, "c"), (8, "c")]):
+        stamp = f"2027-01-0{day}T12:00:00Z"
+        data = dict(profile_id="temporary", scheduled_at_utc=stamp, scheduled_airbnb_search=mode,
+                    search_comparison={"additional_ids": ["extra"]})
+        db.execute("INSERT INTO jobs VALUES (?, 'search', 'complete', ?, ?)", (i, stamp, json.dumps(data)))
+        for listing in ([str(i), "extra"] if mode == "compare" else [str(i)]):
+            db.execute("INSERT INTO listing_observations VALUES (?, 'airbnb', ?, ?, ?, ?)",
+                       (f"job-{i}", listing, *stay.values()))
+    origin = datetime(2027, 1, 8, 12, tzinfo=UTC)
+    ids = {"0", "1", "2", "3", "extra"}
+    assert unseen_in_c(db, origin, stay, ids) == 3
+    assert unseen_in_c(db, origin, stay, {"1", "2"}) == 0
+    for field in stay:
+        assert unseen_in_c(db, origin, stay | {field: "other"}, ids) == 5

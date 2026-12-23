@@ -29,7 +29,7 @@ def validate_profile(config: Mapping[str, Any]) -> dict[str, Any]:
         "budget_usd", "checkin", "checkout", "guests", "sources", "paused",
         "districts", "bedrooms", "min_area_m2", "furnished", "pets", "parking",
         "guarantees", "include_incomplete", "schedule", "timezone", "property_type",
-        "mode", "budget_currency", "include_gc", "notifications_enabled",
+        "mode", "budget_currency", "include_gc", "notifications_enabled", "show_airbnb_comparison",
         "budget_amount", "price_drop_threshold_usd",
         "required_sources", "metadata_interval_hours",
         "housing_type", "months_ahead", "rolling_start_date", "room_type", "price_max",
@@ -57,7 +57,7 @@ def validate_profile(config: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("budget_amount_required_for_non_usd")
     if result.get("include_gc", True) is not True:
         raise ValueError("mandatory_expenses_must_be_included")
-    for name in ("paused", "furnished", "pets", "parking", "include_incomplete", "notifications_enabled"):
+    for name in ("paused", "furnished", "pets", "parking", "include_incomplete", "notifications_enabled", "show_airbnb_comparison"):
         if name in result and type(result[name]) is not bool:
             raise ValueError("invalid_boolean")
     for name in ("guests", "bedrooms", "min_area_m2"):

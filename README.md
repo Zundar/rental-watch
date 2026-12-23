@@ -27,6 +27,8 @@ The [example profile](profile.example.json) starts paused. This creates a databa
 ## Schedule a search
 
 Copy `profile.example.json` to `profile.json` if you don't already have one. Set `paused` to `false`, then adjust the example settings.
+Set `show_airbnb_comparison` to `true` to receive a separate morning report. It defaults to `false` and does not affect searches or listing alerts. For complete comparisons the report counts D/E additions absent from scheduled C results for the same dates and guest count during the preceding seven days, using available history.
+
 
 - **Schedule** · At 09:00 in Montevideo, the worker compares unrestricted, private room and entire home searches. At 17:00, it runs only the unrestricted search.
 - **Dates** · `months_ahead` is set to 2 for two consecutive monthly stays starting on the first of next month.

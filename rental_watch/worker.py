@@ -507,16 +507,33 @@ def comparison_type_counts(conn, run_ids):
         )""", (_json(run_ids),)).fetchone()
 
 
-def finalize_airbnb_comparison(store: RentalStore, *, now: datetime, mastercard_db=None) -> None:
+def unseen_in_c(conn, origin, stay, additional_ids):
+    # A comparison stores the union of C/D/E and the IDs outside C.
+    seen = conn.execute("""
+        SELECT DISTINCT o.listing_id
+        FROM jobs j JOIN listing_observations o ON o.run_id='job-' || j.job_id
+        WHERE j.kind='search' AND j.state='complete' AND j.created_at_utc>=?
+          AND json_extract(j.payload_json,'$.scheduled_at_utc')>?
+          AND json_extract(j.payload_json,'$.scheduled_at_utc')<?
+          AND json_extract(j.payload_json,'$.profile_id')='temporary'
+          AND o.source='airbnb' AND o.checkin=? AND o.checkout=? AND o.guests=?
+          AND (json_extract(j.payload_json,'$.scheduled_airbnb_search')='c'
+               OR (json_extract(j.payload_json,'$.scheduled_airbnb_search')='compare'
+                   AND json_type(j.payload_json,'$.search_comparison.additional_ids')='array'
+                   AND o.listing_id NOT IN (
+                       SELECT value FROM json_each(j.payload_json,'$.search_comparison.additional_ids'))))
+        """, (_utc(origin - timedelta(days=7)), _utc(origin - timedelta(days=7)), _utc(origin),
+              stay["checkin"], stay["checkout"], stay["guests"]))
+    return len(additional_ids.difference(row[0] for row in seen))
+
+
+def finalize_airbnb_comparison(store: RentalStore, *, now: datetime) -> None:
     version, config = store.active_profile("temporary")
-    if config.get("paused") or not config.get("notifications_enabled", True):
+    if (config.get("paused") or not config.get("notifications_enabled", True)
+            or not config.get("show_airbnb_comparison", False)):
         return
     rows = []
     run_ids = []
-    _, budget_usd = qualify_monthly_total(
-        str(config.get("budget_amount", config.get("budget_usd", "1000"))),
-        config.get("budget_currency", "USD"), fees_known=1, total_complete=1,
-        max_usd="100000000", mastercard_db=mastercard_db)
     with store.connect() as conn:
         origin_stamp = conn.execute(
             "SELECT max(json_extract(payload_json,'$.scheduled_at_utc')) FROM jobs "
@@ -548,28 +565,9 @@ def finalize_airbnb_comparison(store: RentalStore, *, now: datetime, mastercard_
                 run_ids.append(f"job-{job['job_id']}")
             comparison = (json.loads(job["payload_json"]).get("search_comparison") or {}
                           if job and job["state"] in {"complete", "failed"} else {})
-            additional_ids = set(comparison.pop("additional_ids", []))
-            if job and job["state"] == "complete" and "variant_status" in comparison and budget_usd is not None:
-                run_id = f"job-{job['job_id']}"
-                pending = bool(additional_ids) and any(
-                    additional_ids.intersection(set(data["listing_ids"]) - set(data.get("completed_ids", [])))
-                    for (raw,) in conn.execute(
-                        "SELECT payload_json FROM jobs WHERE kind='airbnb_details' AND state IN ('pending','leased') "
-                        "AND json_extract(payload_json,'$.run_id')=?", (run_id,)
-                    )
-                    for data in (json.loads(raw),)
-                )
-                if pending and now < deadline:
-                    return
-                observations = [row for row in store.run_observations(run_id)
-                                if row["source"] == "airbnb" and row["listing_id"] in additional_ids] if additional_ids else []
-                payload, _, _ = build_digest(store, run_id=run_id, profile_version=version,
-                    config=config | stay, profile_config=config, expected=["airbnb"], run_status="partial",
-                    baseline={}, digest_type="morning", digest_group_key=None, scheduled_events=False,
-                    budget_usd=budget_usd, mastercard_db=mastercard_db, observations=observations, coverage=[])
-                comparison.update(qualified=len(payload["qualified"]),
-                                  preliminary=len(payload["preliminary_under_budget"]),
-                                  details_pending=bool(pending))
+            additional_ids = comparison.pop("additional_ids", None)
+            if additional_ids is not None and comparison.get("complete"):
+                comparison["unseen_in_c"] = unseen_in_c(conn, origin, stay, set(additional_ids))
             rows.append({"stay": stay, **comparison})
         total, unknown = comparison_type_counts(conn, run_ids)
     if rows:
@@ -801,7 +799,7 @@ def tick(store: RentalStore, *, now: datetime, batches: Callable = disabled_batc
         finalize_digest_group(store, name=name, version=version, config=config,
                               prefix=prefix, origin=origin, now=now, delivery_enabled=delivery_enabled, mastercard_db=mastercard_db)
     if delivery_enabled and any(profile["profile_id"] == "temporary" for profile in profiles):
-        finalize_airbnb_comparison(store, now=clock(), mastercard_db=mastercard_db)
+        finalize_airbnb_comparison(store, now=clock())
     if delivery_enabled and sender is not None:
         deliver_one(store, sender=sender, now=clock(), clock=clock)
     if batches is provider_batches and job is None:

@@ -534,11 +534,10 @@ def render_digest(payload: Mapping[str, Any]) -> list[str]:
                               "http_403": "HTTP 403", "http_429": "HTTP 429",
                               "partial": "частично", "not_started": "не запущен"}.get(statuses.get(variant))
                     variants.append(f"{variant} {row[variant.lower()]}" + (f" ({status})" if status else ""))
-                line += " · " + " / ".join(variants) + f" · D/E добавили {row['additional']} · HTTP {row['requests']}"
-            if "qualified" in row:
-                line += f" · в бюджете {row['qualified']} подтвержд., {row['preliminary']} предварит."
-                if row.get("details_pending"):
-                    line += " · уточнения ещё идут"
+                line += " · " + " / ".join(variants) + f" · D/E добавили {row['additional']}"
+                if "unseen_in_c" in row:
+                    line += f" · из них {row['unseen_in_c']} не встречались в C за 7 дней"
+                line += f" · HTTP {row['requests']}"
             lines.append(line)
         return ["\n".join(lines)]
     if payload.get("digest_group"):
